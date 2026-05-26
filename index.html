@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>广铁客运段 - 智能刷题通</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons for premium visual layout -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans CJK SC", sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-indigo-600 rounded-lg text-white">
+          <i data-lucide="train" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">广铁客运星级刷题通</h1>
+          <p class="text-xs text-slate-400">完整版规章题库 ∙ 智能化考评学习终端</p>
+        </div>
+      </div>
+      
+      <!-- MODE SELECTION TABS -->
+      <div class="flex bg-slate-800 p-1 rounded-xl text-xs font-medium w-full md:w-auto overflow-x-auto custom-scrollbar">
+        <button id="tab-practice" onclick="switchMode('practice')" class="px-4 py-1.5 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i> 自由练习
+        </button>
+        <button id="tab-exam" onclick="switchMode('exam')" class="px-4 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> 模拟考试
+        </button>
+        <button id="tab-mistakes" onclick="switchMode('mistakes')" class="px-4 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> 错题本 (<span id="mistake-badge">0</span>)
+        </button>
+        <button id="tab-favorites" onclick="switchMode('favorites')" class="px-4 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="star" class="w-3.5 h-3.5"></i> 我的收藏 (<span id="favorite-badge">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOCK EXAM TOP INFOBAR -->
+  <div id="exam-bar" class="hidden bg-rose-50 border-b border-rose-200 py-2.5 px-4 sticky top-[61px] z-30 transition-all">
+    <div class="max-w-7xl mx-auto flex justify-between items-center text-rose-800 font-medium">
+      <div class="flex items-center gap-2 text-sm">
+        <span class="animate-ping inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 opacity-75"></span>
+        <span>模拟考试进行中</span>
+      </div>
+      <div class="flex items-center gap-4 text-sm md:text-base">
+        <div class="flex items-center gap-1">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>剩余时间: <span id="exam-timer" class="font-mono font-bold text-lg">60:00</span></span>
+        </div>
+        <button onclick="confirmSubmitExam()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-1 rounded-lg text-sm transition-colors shadow-sm">
+          提前交卷
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-4 gap-6">
+    
+    <!-- LEFT/CENTER: QUESTION AREA -->
+    <div class="lg:col-span-3 flex flex-col gap-4">
+      
+      <!-- CONTROLS & FILTER BAR -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col md:flex-row justify-between gap-3 items-center">
+        <!-- Search and Jump -->
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <div class="relative flex-1 md:w-64">
+            <input type="text" id="search-input" oninput="handleSearch()" placeholder="搜索题目关键词..." class="w-full bg-slate-100 text-sm pl-9 pr-4 py-2 rounded-xl border-none focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+          </div>
+          <button onclick="clearFilters()" id="clear-filter-btn" class="hidden text-xs text-indigo-600 hover:text-indigo-800 font-medium whitespace-nowrap">
+            清除过滤
+          </button>
+        </div>
+
+        <!-- Practice Options -->
+        <div id="practice-settings" class="flex items-center gap-4 text-xs font-medium text-slate-500 self-end md:self-auto">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="auto-next-toggle" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+            <span>答对自动下一题</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- MAIN QUESTION CARD -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 flex-1 flex flex-col justify-between min-h-[400px]">
+        
+        <div>
+          <!-- Tags & Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="q-reg-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700">加载中...</span>
+              <span id="q-type-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">单选题</span>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-medium">当前位置: <span id="current-q-index" class="text-slate-700 font-bold">1</span> / <span id="total-q-count">157</span></span>
+              <button onclick="toggleFavorite()" class="p-1.5 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 transition-all" title="收藏本题">
+                <i data-lucide="star" id="favorite-icon" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Question Body -->
+          <h2 id="q-question-text" class="text-base md:text-lg font-bold text-slate-800 leading-relaxed mb-6">
+            题目加载中...
+          </h2>
+
+          <!-- Options Grid -->
+          <div id="q-options-container" class="space-y-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Explanations & Bottom Info (Only shows in practice/mistakes/favorites mode if answered) -->
+        <div id="q-explanation-box" class="hidden mt-6 pt-5 border-t border-slate-100 animate-fade-in">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <h4 class="font-bold text-amber-900 text-sm flex items-center gap-1.5 mb-1">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600"></i> 知识点解析
+            </h4>
+            <p id="q-explanation-text" class="text-xs md:text-sm text-slate-700 leading-relaxed italic">
+              暂无解析。
+            </p>
+          </div>
+        </div>
+
+        <!-- Actions / Navigation Footer -->
+        <div class="flex justify-between items-center gap-3 mt-8 pt-4 border-t border-slate-100">
+          <button onclick="prevQuestion()" class="flex items-center gap-1 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> 上一题
+          </button>
+
+          <button id="show-answer-btn" onclick="revealAnswer()" class="px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hidden">
+            查看答案
+          </button>
+
+          <button onclick="nextQuestion()" class="flex items-center gap-1 px-5 py-2.5 text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-all shadow-sm">
+            下一题 <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR: DASHBOARD & NAVIGATION GRID -->
+    <div class="flex flex-col gap-6">
+      
+      <!-- STATS BOARD -->
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex flex-col gap-4">
+        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+          <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i> 今日答题面板
+        </h3>
+        
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="bg-indigo-50/50 p-3 rounded-2xl border border-indigo-100/30">
+            <span class="text-[10px] text-indigo-600 font-bold block uppercase tracking-wider">正确率</span>
+            <span id="stats-accuracy" class="text-xl md:text-2xl font-black text-indigo-700">0%</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-2xl">
+            <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">已做题目</span>
+            <span id="stats-done" class="text-xl md:text-2xl font-black text-slate-700">0 / 157</span>
+          </div>
+        </div>
+
+        <!-- Linear Progress -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-500">
+            <span>学习进度</span>
+            <span id="stats-progress-percent">0%</span>
+          </div>
+          <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="stats-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 正确: <strong id="stats-correct" class="text-slate-800 font-bold">0</strong></span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 错误: <strong id="stats-wrong" class="text-slate-800 font-bold">0</strong></span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE NAVIGATION GRID -->
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex-1 flex flex-col min-h-[300px]">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600"></i> 题号智能导航
+          </h3>
+          <span id="filter-label" class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md font-bold uppercase">全部</span>
+        </div>
+
+        <!-- Grid Container -->
+        <div class="flex-1 overflow-y-auto max-h-[350px] custom-scrollbar pr-1">
+          <div id="nav-grid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2">
+            <!-- Buttons generated dynamically -->
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-y-1.5 gap-x-2 text-[10px] text-slate-500 font-medium">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-slate-100 border border-slate-200 block"></span> 未做
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-indigo-600 block"></span> 当前正在看
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-emerald-500 text-white block"></span> 做对
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-rose-500 text-white block"></span> 做错
+          </div>
+          <div class="flex items-center gap-1.5 col-span-2">
+            <span class="w-3 h-3 rounded-md bg-amber-400 block"></span> 已标记收藏
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="bg-slate-900 text-slate-500 py-6 border-t border-slate-800 mt-12 text-xs text-center">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>© 2026 广铁客运段职工星级自评训练系统 ∙ 铁路客运通用规章专用库</p>
+      <p class="mt-1">符合客运星级星徽制度、防尘保洁及劳动安全标准 ∙ 为客运安全保驾护航</p>
+    </div>
+  </footer>
+
+  <!-- CUSTOM MODAL COMPONENT (Replaces browser alert) -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <!-- Backdrop -->
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeModal()"></div>
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+      
+      <!-- Modal Panel -->
+      <div class="inline-block align-bottom bg-white rounded-3xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6 animate-scale-in">
+        <div class="flex items-start gap-4">
+          <div id="modal-icon-bg" class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full sm:mx-0 sm:h-10 sm:w-10">
+            <!-- Icon injected dynamically -->
+            <i id="modal-icon" data-lucide="info" class="w-5 h-5"></i>
+          </div>
+          <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-1">
+            <h3 class="text-lg leading-6 font-bold text-slate-900" id="modal-title">
+              提示标题
+            </h3>
+            <div class="mt-2">
+              <p class="text-sm text-slate-500 leading-relaxed" id="modal-message">
+                提示内容。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div id="modal-actions" class="mt-6 flex flex-row-reverse gap-2">
+          <!-- Action buttons injected dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === 内置完整 157 道题库 ===
+    const questions = [
+      {
+        question: "《铁路客运车站和旅客列车医疗急救箱管理办法》规定，旅客列车（  ）负责急救箱的现场使用、保管与维护，及时申报药械补充及到期更换。",
+        options: ["车辆乘务员（随车机械师）", "乘务班组", "司机", "乘警"],
+        answer: 1,
+        explanation: "旅客列车客运乘务班组负责急救箱的现场使用、日常保管和维护工作。发现损耗应及时填写药械补充登记表，提交申报更换。"
+      },
+      {
+        question: "《铁路客运车站和旅客列车医疗急救箱管理办法》规定，担任乘务班组的红十字救护员需要取得（  ）。",
+        options: ["红十字救护员资格证", "救护员证", "红十字救护员证书", "救护员证书"],
+        answer: 2,
+        explanation: "红十字救护员应当经过专门的初级卫生救护知识培训，并取得由红十字会颁发的《红十字救护员证书》。"
+      },
+      {
+        question: "《铁路客运车站和旅客列车医疗急救箱管理办法》规定，旅客列车客运乘务班组每班应配置不少于（  )红十字救护员。",
+        options: ["一名", "二名", "三名", "四名"],
+        answer: 0,
+        explanation: "旅客列车客运乘务班组每班应配置不少于一名红十字救护员，以便突发状况下为旅客提供必要的现场医疗急救协助。"
+      },
+      {
+        question: "《广州局集团公司“悦彩之星”动车组乘务质量星级评价考试管理办法》规定，动车组客运乘务员评定排名分为（  )五个等级。",
+        options: ["卓悦星”（5 星）、“悦技星”（4 星）、“悦新星”（3 星）、“悦进星”（2 星）、“悦芽星” （1 星）", "卓悦星”（5 星）、“悦技星”（4 星）、“悦进星”（3 星）、“悦芽星”（2 星）、“悦新星” （1 星）", "卓悦星”（5 星）、“悦技星”（4 星）、“悦进星”（3 星）、“悦新星”（2 星）、“悦芽星” （1 星）", "卓悦星”（5 星）、“悦进星”（4 星）、“悦技星”（3 星）、“悦新星”（2 星）、“悦芽星” （1 星）"],
+        answer: 2,
+        explanation: "评定等级依次为：卓悦星（5星）、悦技星（4星）、悦进星（3星）、悦新星（2星）、悦芽星（1星）。"
+      },
+      {
+        question: "《广州局集团公司客运站车保洁管理办法》规定，随车保洁是每标准组配备不少于（  )人（长编组动车组、重联动车组随车保洁人员按（  )个标准组配备）。",
+        options: ["1、1", "1、2", "2、2", "2、4"],
+        answer: 2,
+        explanation: "随车保洁配备标准：每标准组配备不少于2人；长编或重联动车组按2个标准组配备（即4人）。"
+      },
+      {
+        question: "《广州局集团公司客运站车保洁管理办法》关于动车组列车折返保洁作业的规定，列车到站前（  )，折返保洁人员在站台指定位置（站台中部按车厢等距分布，成一条线）立岗接车。",
+        options: ["20分钟", "15分钟", "10分钟", "5分钟"],
+        answer: 3,
+        explanation: "折返保洁接车立岗标准：列车到站前5分钟，保洁人员在站台指定位置立岗接车。"
+      },
+      {
+        question: "《广州局集团公司客运站车保洁管理办法》关于动车组列车折返保洁作业的规定，动车组在车站存放过夜时，其保洁按折返保洁标准执行，控制在（  )内完成。待作业完毕后，由列车长检查确认。",
+        options: ["5分钟", "100分钟", "15分钟", "20分钟"],
+        answer: 3,
+        explanation: "动车组存放过夜保洁标准：保洁作业按折返保洁标准执行，控制在20分钟内完成并由列车长确认。"
+      },
+      {
+        question: "《中国铁路广州局集团有限公司旅客遗失物品管理办法》规定，列车工作人员（含保洁、餐饮、机械师等结合部人员）发现或接到其他人员交来的遗失物品后，应及时交（  )，不得自行交车站。",
+        options: ["乘警", "列车长", "随车机械师", "列车员"],
+        answer: 1,
+        explanation: "列车工作人员拾得或接受旅客交来的遗失物品应统一交给列车长集中管理并登记核查。"
+      },
+      {
+        question: "《中国铁路广州局集团有限公司旅客遗失物品管理办法》规定，遇列车需向车站移交大量现金时，列车长应提前联系车站。车站接到通知后，应由车站（或车间）（  )接车，并办理交接手续。",
+        options: ["客运员", "客运值班员", "站长", "管理人员"],
+        answer: 3,
+        explanation: "移交大量现金属于敏感贵重物品，为保证资金安全，须由车站管理人员接车监交，交接双方共同清点核实。"
+      },
+      {
+        question: "《中国铁路广州局集团有限公司旅客遗失物品管理办法》规定，转送的遗失物品在（  )千克以内的免费转送。",
+        options: ["5", "10", "15", "20"],
+        answer: 0,
+        explanation: "转送规定：遗失物品单件在5千克及以内的部分，铁路部门给予免费运送至指定地。"
+      },
+      {
+        question: "《广州局集团公司旅客列车给水吸污工作实施细则》规定，遇普速旅客列车相邻（  )节车厢出现无水（集便器满）或编组中（  )以上车厢无水（集便器满），列车应提前电话通知给水吸污站。",
+        options: ["2、0.3", "3、0.3", "2、0.5", "3、0.5"],
+        answer: 3,
+        explanation: "遇到普速列车相邻3节车厢或编组50%（0.5）以上车厢无水、集便器满时，须立即提前电话申请补水补吸。"
+      },
+      {
+        question: "《广州局集团公司旅客列车给水吸污工作实施细则>规定，动车组列车前一给水站未给水，给水辆数均记做（  )，其他情况均视做按方案给水。",
+        options: ["0", "1", "无", "未上水"],
+        answer: 0,
+        explanation: "动车组前一站未给水，统计考核时给水辆数一律记为0辆。"
+      },
+      {
+        question: "《广州局集团公司旅客列车给水吸污工作实施细则》规定，普速列车到站前（  )，安排给水的车厢列车乘务员应通过水压表、水位计、液位仪核实水箱水量，填写水量刻度数。",
+        options: ["1分钟", "1-2分钟", "2分钟", "2-3分钟"],
+        answer: 1,
+        explanation: "普速列车到站前 1-2 分钟，乘务员需要检查水压、水位并填写刻度准备进行上水接车。"
+      },
+      {
+        question: "《广州局集团公司车机联控作业标准》对机客联控定义是机务、客运等有关人员使用（  )手持终端或列车无线调度通信设备，按规定联络，提示行车安全信息、确认行车要求的互控方式。",
+        options: ["GSM-D", "GSM-R", "GSM-H", "GSM-X"],
+        answer: 1,
+        explanation: "机客联控统一使用铁路标准的 GSM-R 手持无线终端设备或列车无线调度系统进行语音交互联控。"
+      },
+      {
+        question: "《广州局集团公司车机联控作业标准》规定，设备出库良好率必须达到（  )，运用良好率达到（  )以上，始发或途中发生故障时，有关作业人员应按规定，处置。",
+        options: ["0.98、0.98", "1、1", "0.98、1", "1、0.98"],
+        answer: 3,
+        explanation: "车机联控设备出库良好率须达 100%（即值为 1），日常运行运用良好率保持在 98% 以上。"
+      },
+      {
+        question: "《广州局集团公司铁路旅客投诉处理实施细则》规定，涉及动车组列车商务座和普速列车高级软卧旅客的调查处理结果原则上应在（  )小时内，其他调查处理结果应在（  )小时内反馈集团公司铁路客户服务中心。",
+        options: ["24、36", "36、36", "36、48", "24、48"],
+        answer: 2,
+        explanation: "高等级席别投诉处理时限要求严格，商务座/高级软卧原则上36小时内反馈，其他投诉48小时内反馈。"
+      },
+      {
+        question: "《广州局集团公司铁路旅客投诉处理实施细则》规定，旅客投诉的调查应坚持（  )原则。",
+        options: ["首问首诉、统一负责", "专业管理、高效处置", "“知已、知彼、还原真相”", "惩前毖后、治病救人"],
+        answer: 2,
+        explanation: "投诉调查原则是：在客观、公正的基础上做到“知己、知彼、还原真相”，切忌偏听偏信。"
+      },
+      {
+        question: "《广州局集团公司铁路旅客投诉处理实施细则》（  ）投诉，是指涉及站车工作人员的服务态度、业务差错、制度落实、安检查危、站车秩序、重点服务、乘降组织、旅客伤害、违章违纪、营业时间等方面的投诉。",
+        options: ["售票服务类", "客运服务类", "设备设施类", "环境卫生类"],
+        answer: 1,
+        explanation: "服务态度、业务差错、现场引导等全部属于“客运服务类”核心投诉范畴。"
+      },
+      {
+        question: "《关于开展普速旅客列车互联网订餐工作的通知》规定，餐费由餐食商家收取,配送费由（  )收取，列车自营餐不收配送费。",
+        options: ["餐食商家", "配送单位", "车站", "列车"],
+        answer: 1,
+        explanation: "餐费进商家账户，配送过程产生的物流及站台接送费用由专门的配送单位统一收取。"
+      },
+      {
+        question: "《关于开展普速旅客列车互联网订餐工作的通知》规定，普速旅客列车超员（  )情况下，可暂停硬座车厢接单。",
+        options: ["0.2", "0.3", "0.4", "0.5"],
+        answer: 3,
+        explanation: "普速列车硬座车厢严重超员50%（即0.5）及以上时，为避免派送拥堵引发安全隐患，可暂停网络外卖订餐配送。"
+      },
+      {
+        question: "《广铁集团动车组列车互联网订餐管理办法》规定，在12306网订餐，配餐站图定开车前（  )内系统不接受旅客下单和取消。",
+        options: ["20分钟", "40分钟", "60分钟", "80分钟"],
+        answer: 2,
+        explanation: "为确保地面配餐和站台安全运送时间，发车前1小时（60分钟）截止下单或退单操作。"
+      },
+      {
+        question: "《广铁集团动车组列车互联网订餐管理办法》规定，在保证站内配送时间不少于（  )的前提下，餐食预订和取消的截止时间由商家根据接单时间和加工时间自行确定，两个时间要保证一致。",
+        options: ["10分钟", "20分钟", "30分钟", "40分钟"],
+        answer: 2,
+        explanation: "为保障安全及物流运转，车站内部配送时间必须保持在 30 分钟以上。"
+      },
+      {
+        question: "《广铁集团动车组列车互联网订餐管理办法》规定，列车配送人员依据列车餐食派送单分车厢依次派发餐食（派发餐食时，1～4号、9～12号车厢由大号车厢向小号车厢派发，5～8号、13～16号车厢由小号车厢向大号车厢派发），应在（  )内将餐食发放完毕。",
+        options: ["10分钟", "20分钟", "30分钟", "40分钟"],
+        answer: 2,
+        explanation: "列车内派发网络订餐具有较强的时效性，要求配送人员自接餐后在 30 分钟内发放给旅客。"
+      },
+      {
+        question: "《广铁集团动车组列车互联网订餐管理办法》规定，动车组列车餐车厨房边门、走道边门非应急情况下仅供餐车补充商品、餐料时使用，不作为旅客乘降车门，由（  )负责日常使用和管理。",
+        options: ["乘务人员", "餐售人员", "保洁人员", "以上都可以"],
+        answer: 1,
+        explanation: "餐车设备设施及其通道、边门在日常运用中由餐售服务人员负责专属管理与控制。"
+      },
+      {
+        question: "《广州局集团公司时速160公里动力集中动车组列车客运组织暂行办法》规定，动车组列车首尾载客车厢与动力车（控制车司机室）连接的内端门运行中设置常锁闭状态，并在内端门上设置（  )标志。",
+        options: ["“禁止通行”", "“闲人免进”", "“请勿喧哗”", "“旅客止步”"],
+        answer: 3,
+        explanation: "动力集中动车组首尾端门属于非旅客通行区域，须锁闭并张贴“旅客止步”的红色指示标志。"
+      },
+      {
+        question: "《广州局集团公司时速160公里动力集中动车组列车客运组织暂行办法》关于动车组列车列车办公席理的规定，（  )作为列车长办公席，不对外发售，桌面上摆放“列车办公席”席卡。",
+        options: ["8车9AC、10AC", "9车9DF、10DF", "8车10DF、10DF", "9车9AC、10AC"],
+        answer: 1,
+        explanation: "动力集中动车组的 9车9DF、10DF 席位预留作为乘务工作和长椅办公地点，对外锁死不销售。"
+      },
+      {
+        question: "《广州局集团公司时速160公里动力集中动车组列车客运组织暂行办法》规定，列车始发欢迎词、报站（  )实现自动播报功能，其他客运基础广播、安全服务广播、营销服务广播等实现点播功能。",
+        options: ["一站一报", "一站二报", "一站三报", "一站四报"],
+        answer: 2,
+        explanation: "“一站三报”：指进站前报、到站报、出站报。这三大基础语音通知由车机广播系统全自动执行，其余按需点播。"
+      },
+      {
+        question: "《广州局集团公司时速160公里动力集中动车组列车客运组织暂行办法》规定，列车始发后连续广播时长不宜超过（  )秒，中途站开车后连续广播时长不宜超过（  )秒；站间运行时间较短的市域城际列车，可结合实际，自行制定广播内容。",
+        options: ["180秒、60秒", "240秒、180秒", "300秒、180秒", "300秒、300秒"],
+        answer: 2,
+        explanation: "静音车厢和舒适乘车管理要求：始发广播不超300秒（5分钟），中途开车播报不超180秒（3分钟）。"
+      },
+      {
+        question: "《关于规范处置违反铁路乘车管理规定行为的通知》规定，违反铁路乘车管理常见行为有（  ）种。",
+        options: ["6", "7", "8", "9"],
+        answer: 1,
+        explanation: "该通知总共提炼和梳理了 7 种最为常见和需要依法介入的站车违规乘车行为。"
+      },
+      {
+        question: "《广铁集团重点旅客服务管理办法》购买残疾人专用坐席时伤残等级的规定，持有中华人民共和国残疾军人证、伤残人民警察证，且载明残疾等级为（  )的。",
+        options: ["一至三级", "一至四级", "一至五级", "一至六级"],
+        answer: 3,
+        explanation: "特种残疾优待购买专门座席标准：伤残等级须达到一至六级方可匹配专用票额。"
+      },
+      {
+        question: "《广铁集团普速旅客列车车门管理规定》规定，旅客列车终到作业完毕后，各工种乘务员按照“（  )”的原则锁闭好车门。",
+        options: ["谁打开、谁关闭", "谁打开、谁负责", "谁打开、谁锁闭", "谁打开、谁落实"],
+        answer: 1,
+        explanation: "车门安全红线要求：作业完毕终到清客后，须严格落实“谁打开、谁负责”原则，防止漏锁车门造成坠落事故。"
+      },
+      {
+        question: "《广铁集团高速铁路旅客运输组织管理办法》规定，动车组“六乘人员”的用餐由餐饮服务单位提供，按早餐（  )元，中晚餐（  )元标准收费，乘务餐应当保证份量充足，营养搭配合理。",
+        options: ["3、5", "3、6", "5、5", "5、6"],
+        answer: 0,
+        explanation: "动车组工作人员用餐标准：早餐 3 元，午/晚餐各 5 元，统一在餐车指定窗口刷卡消费。"
+      },
+      {
+        question: "《广铁集团高速铁路旅客运输组织管理办法》规定，始发前和中途停站时列车员在（  )立岗。",
+        options: ["指定车厢门口", "指定位置", "车厢内", "车厢外"],
+        answer: 1,
+        explanation: "始发和停站乘降时，列车员应站在车门处侧前方的“指定位置”立岗，严禁站在车厢内部盲区。"
+      },
+      {
+        question: "《关于进一步加强客运系统岗位人员手机管理的通知》规定，对自称没带手机或一人多机只交一台手机的，一旦发现在岗作业期间携带了手机，同样按照（  )问题考核。",
+        options: ["A类", "B类", "C类", "红线"],
+        answer: 0,
+        explanation: "瞒报、漏交、私带备用手机在岗使用属于欺瞒组织行为，一经查实按照 A 类高风险问题从严问责考核。"
+      },
+      {
+        question: "《广铁集团旅客列车出库后上部设备设施检查办法》规定，“三乘”人员按照职责分工分别对列车上部设备设施进行检查， 普速旅客列车发现问题各自填入（  )。",
+        options: ["《三乘记录》", "《三乘检查记录》", "《动车组固定服务设施状态检查记录》", "《动车组服务设施状态检查记录》"],
+        answer: 1,
+        explanation: "普速列车出库检查结果，由客运、车辆、乘警各自汇总填报入《三乘检查记录》中，办理交接签认。"
+      },
+      {
+        question: "《广铁集团普速铁路旅客乘降组织办法》规定，站台与车厢边门踏板间隙大于（  )厘米、车门翻板与站台面落差大于（  )厘米时或列车在高站台停靠时间不足（  )分钟的，可不使用安全渡板。",
+        options: ["40、5、5", "50、5、4", "50、10、5", "40、10、4"],
+        answer: 3,
+        explanation: "不使用渡板的特定情形：间隙大于40cm，或落差大于10cm，或停靠时间极短不足4分钟。"
+      },
+      {
+        question: "《广州局集团公司普速铁路行车组织规则》规定，动车组以外的旅客列车办理客运业务停站作业时，列车乘务员应确认所在车厢是否停靠站台，如发现未停靠站台，严禁打开车门，立即报告（  )，并加强车门看护。",
+        options: ["司机", "车辆乘务员", "列车长", "乘警"],
+        answer: 2,
+        explanation: "由于车厢未靠站台，严禁旅客下车摔伤。乘务员锁闭好车门后，首要程序是立即向本车值乘列车长报告。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，席位是指车票载明的车厢以及（  ）位置。",
+        options: ["座位或铺位", "座位和铺位", "座位及铺位", "座位与铺位"],
+        answer: 0,
+        explanation: "席位是指合同规定的车厢以及对应的具体“座位或铺位”空间位置。"
+      },
+      {
+        question: "《铁路安全管理条例》规定，在动车组列车上吸烟或者在其他列车的禁烟区域吸烟，由公安机关责令改正，对个人处（ ）罚款。",
+        options: ["50元以上200元以下", "500元以上2000元以下", "500元以上1000元以下", "1000元以上2000元以下"],
+        answer: 1,
+        explanation: "动车组吸烟严重威胁行车和消防安全，将受到治安处罚并处以 500 元以上 2000 元以下的高额罚款。"
+      },
+      {
+        question: "《广州局集团公司劳动安全监督管理实施办法》规定，所有在岗人员（  ）进行一次安全警示教育。",
+        options: ["每月", "每季度", "半年", "每年"],
+        answer: 2,
+        explanation: "全员劳动安全警示教育频次规定为：每半年必须开展并覆盖到每一名职工。"
+      },
+      {
+        question: "《电气化铁路有关人员电气安全规则》规定，电气化铁路相关作业人员（  ）至少进行一次安全考试。",
+        options: ["每月", "每季度", "半年", "每年"],
+        answer: 3,
+        explanation: "高压电和电网安全系数高，相关职工每年必须通过考试获得电气化上岗资质。"
+      },
+      {
+        question: "《电气化铁路有关人员电气安全规则》规定，电气化区段上水、保洁、施工等作业，不得将水管向供电线路方向喷射，站车保洁不得采用向（  ）喷水方式洗刷车体。",
+        options: ["车体中部", "车体上部", "车体下部", "车体内部"],
+        answer: 1,
+        explanation: "防止高压电倒流或触电风险，严禁使用水枪、高压水向“车体上部”（靠近接触网一侧）直接喷射清洗。"
+      },
+      {
+        question: "《电气化铁路有关人员电气安全规则》规定，电气化铁路附近发生火灾时，使用沙土灭火时距离超过（  ）可不停电。",
+        options: ["2m", "3m", "4m", "5m"],
+        answer: 0,
+        explanation: "安全非停电灭火距离：只要沙土等干燥绝缘物距离接触网等带电设备 2 米以上，即不需要拉闸停电。"
+      },
+      {
+        question: "《铁路旅客禁止、限制携带和托运物品目录》规定，公益性 “ 慢火车” 可以允许旅客随身携带（  ）和日用工具农具。",
+        options: ["少量家禽家畜", "家禽家畜", "少量野生动物", "野生动物"],
+        answer: 0,
+        explanation: "特例规定：考虑到边远山区农产品流转和生活实际，慢火车允许携带少量妥善封装的家禽家畜（鸡鸭等）。"
+      },
+      {
+        question: "《铁路旅客禁止、限制携带和托运物品目录》规定，包装密封完好、标志清晰且酒精体积百分含量大于或者等于24%、小于或者等于70%的酒类饮品（  ）。",
+        options: ["累计不超过3000毫升", "不超过3000毫升", "6000毫升", "累计不超过6000毫升"],
+        answer: 0,
+        explanation: "在上述酒精浓度范围内的散装或封装酒，携带最高限额为累计不超过 3000 毫升（即 6 瓶 500ml 散装量）。"
+      },
+      {
+        question: "《铁路旅客禁止、限制携带和托运物品目录》规定，普通打火机按规定可以限量携带（  ）个。",
+        options: ["2", "3", "4", "5"],
+        answer: 0,
+        explanation: "安全限制：普通打火机和安全火柴限带 2 个/2盒，防止数量过多发生摩擦爆炸。"
+      },
+      {
+        question: "《铁路旅客禁止、限制携带和托运物品目录》规定，冷烫精、染发剂、摩丝、发胶、杀虫剂、空气清新剂等自喷压力容器，单体容器容积不超过150毫升，每种限带（  ）件，累计不超过600毫升。",
+        options: ["1", "2", "3", "5"],
+        answer: 0,
+        explanation: "各种带有压力喷雾阀门的自喷型容器，单体限量 150ml，每种仅允许携带 1 件。"
+      },
+      {
+        question: "《国铁集团客运部关于进一步规范现场客运业务办理的通知》规定，误乘误降旅客携带无票儿童乘车时应（  ）处理。",
+        options: ["按乘车区间补收儿童优惠票", "按成人车票乘车区间补收儿童优惠票", "按随行成人车票乘车区间补收儿童优惠票", "补收儿童优惠票"],
+        answer: 2,
+        explanation: "纠正处理：随同误乘成人返回时，无票儿童应按照其随行家长的车票始发/终到站，予以补录儿童优惠票。"
+      },
+      {
+        question: "《国铁集团客运部关于进一步规范现场客运业务办理的通知》规定，站车对于误乘、误降的旅客应（  )安排。",
+        options: ["优先安排将旅客免费送回至原票发站", "优先安排将旅客免费送回至原票到站", "优先安排将旅客送回至原票到站", "优先安排将旅客送回至原票发站"],
+        answer: 1,
+        explanation: "站车交接处理原则：应本着首问首诉、便民高效，优先安排就近列车将旅客“免费送回至原车票的到站”。"
+      },
+      {
+        question: "《国铁集团客运部关于进一步规范现场客运业务办理的通知》规定，儿童在列车上办理越站时，以（  ）计算年龄。",
+        options: ["乘车日期", "越站车票", "实际年龄", "越站车票乘车日期"],
+        answer: 3,
+        explanation: "儿童优惠票界定标准：在办理补票越站时，以“该越站车票上标明的乘车日期”来重新计算儿童实足年龄。"
+      },
+      {
+        question: "《广州局集团公司铁路定期票、计次票实施办法》规定，乘车人在产品指定发到站出站时，如没有席位预约记录、进站检票记录、列车填报的乘车记录之一的，到站按（  ）处理。",
+        options: ["正常乘车", "无票", "越席", "越站"],
+        answer: 1,
+        explanation: "规避逃票漏洞：如果出站时无任何轨迹和电子乘车记录，按章判定为“无票乘车”，核收起码票款和加收罚款。"
+      },
+      {
+        question: "《广州局集团公司铁路定期票、计次票实施办法》规定，如行程发生变更，应于（  ）取消所预约席位，不收取费用。",
+        options: ["开车后", "检票前", "检票后", "开车前"],
+        answer: 3,
+        explanation: "预约取消时限：最晚必须在“列车图定开车时间前”取消锁定席位，否则视同已乘车，扣减次数或冻结积分。"
+      },
+      {
+        question: "《广州局集团公司铁路定期票、计次票实施办法》规定，定期票、计次票产品未启用时，购票人和乘车人(需为12306用户)可通过（  ）主动申请退款，已购产品在启用期限内未启用的系统将自动退款，退款按原支付渠道全额退还。",
+        options: ["12306网站", "车站售票窗口", "车站自助售票机", "车站指定窗口"],
+        answer: 0,
+        explanation: "网上全自动化退款：未启用的多功能电子票产品可在 12306 网站或 App 上原渠道全额退款。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，全国铁路的行车时刻，均以（  ）为标准，从零时起计算，实行（  )小时制。",
+        options: ["北京时间、24", "北京时间、12", "国家时间、24", "国家时间、12"],
+        answer: 0,
+        explanation: "全国铁路行车统一采用“北京时间”（即东八区标准时间），24 小时制全天候不间断调度。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，鸣示连续短声为紧急停车信号，邻线列车司机听到此种信号后，应（  ）。",
+        options: ["不予理会", "紧急停车", "减低速度", "正常行车"],
+        answer: 1,
+        explanation: "听到连续急促短声（紧急信号）说明本线或邻线存在严重事故风险，听到该信号须立即采取“紧急停车”措施。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，鸣示三短声为（  ）信号。",
+        options: ["紧急停车", "退行", "缓解", "拧紧人力制动机"],
+        answer: 3,
+        explanation: "听觉呼唤应答标准：鸣示三短声 “●●●” 表达“拧紧手制动机（或人力制动机）”指令。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，听觉信号重复鸣示时，须间隔（  ）以上。",
+        options: ["3s", "5s", "1s", "10s"],
+        answer: 1,
+        explanation: "汽笛或口笛重复指令规范：重复鸣示须保持 5 秒 以上的时间间隔，避免前一短声与后一短声混淆。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，空调失效超过（  ）不能恢复但列车能够正常运行时，列车长可视情况通知司机向车站值班员（列车调度员）提出在前方最近客运站停车的请求。",
+        options: ["10min", "20min", "30min", "60min"],
+        answer: 1,
+        explanation: "动车组或空调车内属于半密闭或全密闭空间，空调失效超 20 分钟 无法恢复将严重威胁旅客健康，可申请最近站紧急停车处理。"
+      },
+      {
+        question: "《铁路技术管理规程》规定，动车组列车的紧急制动初速度是300km/h，紧急制动距离是(   )。",
+        options: ["2000m", "3200m", "3800m", "6500m"],
+        answer: 2,
+        explanation: "300公里时速下的紧急刹车滑行制动防护距离：国家标准硬性规定为 3800 米 范围以内。"
+      },
+      {
+        question: "《铁路交通事故调查处理规则》规定，对事故责任负有主要责任的，应承担损失费用的（  ）以上。",
+        options: ["0.1", "0.2", "0.3", "0.5"],
+        answer: 3,
+        explanation: "事故经济赔偿划分：负有“主要责任”的单位，其损失理算分摊比例不少于 50%（即 0.5）。"
+      },
+      {
+        question: "《铁路交通事故调查处理规则》规定，重大事故的调查期限（  ）。",
+        options: ["10日", "20日", "30日", "60日"],
+        answer: 2,
+        explanation: "铁路安全监督时限规定：“重大事故”的正式案情调查和原因分析期限通常自事故发生之日起算 30 日 内完成。"
+      },
+      {
+        question: "《铁路交通事故调查处理规则》规定，（  ）情况属于特别重大事故。",
+        options: ["30人以上死亡", "100人以上轻伤", "1000万元以上经济损失", "客运列车脱轨18辆以上"],
+        answer: 0,
+        explanation: "铁路重特大灾难事故红线：造成 30人以上死亡，即构成了极为严重的“特别重大事故”。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，运输收入一般事故损失金额是（   ）。",
+        options: ["不足100万元", "100万元及其以上，不足1000万元", "1000万元及其以上", "不足10万元"],
+        answer: 0,
+        explanation: "票款、运费丢失和贪污理算标准：损失在 100 万元以下 的，定义为运输收入“一般事故”。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，运输收入重大事故损失金额是（    ）。",
+        options: ["不足100万元", "100万元及其以上，不足1000万元", "1000万元及其以上", "不足10万元"],
+        answer: 2,
+        explanation: "最高级别财务流失事故定义：损失金额达到 1000 万元及以上 的，属于“重大收入事故”。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，坏账损失是指因（  ）造成的无法收回的运输收入。",
+        options: ["失职", "决策失误", "管理不当", "业务出错"],
+        answer: 0,
+        explanation: "由于工作人员“失职”放过无票或漏收运费，且债务人破产或无法寻得，导致彻底成为“坏账”。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，客货纸质票据保管期限为（  ）。",
+        options: ["1年", "3年", "5年", "10年"],
+        answer: 1,
+        explanation: "财务票据合规建档留存期限：发售过的有价乘车、客运杂费等纸质票据档案根联必须保管至少 3 年。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，列车乘务工作终了交款时，应当由（  ）护送至交款处所。",
+        options: ["乘警", "公安", "专人", "列车长"],
+        answer: 2,
+        explanation: "票款交款安全规定：夜间或大额缴款期间，必须指派专人护送押运至指定缴款金库或交款室，杜绝单人携款上路。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，少收款超过180天无法处理时，少收款由（  ）归还。",
+        options: ["责任单位", "列车长", "列车员", "责任者"],
+        answer: 3,
+        explanation: "少收款项属于财务亏空，若超 180 天 无法从外部追回，本着谁犯错谁赔偿原则，由“直接责任者”补足。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，客货票据是铁路收取客货运输费用的结算单据和运输企业核算运输收入的（  ）。",
+        options: ["原始凭证", "凭证", "原始数据", "数据"],
+        answer: 0,
+        explanation: "车票、发票等统属于财务会计学范畴中的“原始凭证”，是税务和集团核收审计的最基础依据。"
+      },
+      {
+        question: "《铁路运输收入管理规程》规定，（  ）分为以印刷或打印形式体现的铁路纸质票据，或以电子数据信息形式体现的铁路电子票据。",
+        options: ["票据", "客货票据", "收据", "客货收据"],
+        answer: 1,
+        explanation: "货运和客运统一结算有价单证统称为“客货票据”，含纸质和数字电子流转单两种表现样式。"
+      },
+      {
+        question: "《安全生产法》规定，未经安全生产教育和培训合格的从业人员，（  ）上岗作业。",
+        options: ["不得", "可以", "视情况", "原则上不得"],
+        answer: 0,
+        explanation: "强制法规规定：安全生产红线不可踩，培训不合格的人员一律“不得上岗”，否则属于企业和管理层违法。"
+      },
+      {
+        question: "《铁路安全管理条例》规定，对车票所记载身份信息与所持身份证件或者真实身份不符的持票人，铁路运输企业（  ）其进站乘车。",
+        options: ["可以允许", "有权拒绝", "视情况同意", "无权拒绝"],
+        answer: 1,
+        explanation: "实名制乘车刚性要求：不符者一律卡住，“有权拒绝”其进站或责令其下车。"
+      },
+      {
+        question: "《铁路消防管理办法》规定，新职工、其他从业人员和改变工种人员应经过消防安全知识教育，经（  ）后方可上岗。",
+        options: ["实作考评", "考核合格", "口头同意", "考试合格"],
+        answer: 3,
+        explanation: "岗前消防培训：必须经过消防笔试/实操，取得“考试合格”评定后方可正式上岗工作。"
+      },
+      {
+        question: "《广州局集团公司动车组旅客列车消防安全 管理办法》规定，在列车上查获的禁限物品由列车工作人员妥善保管，并根据物品性质按站车交接程序向(   )移交。",
+        options: ["前方停车站或车站派出所", "后方停车站", "终到站", "旅客到站"],
+        answer: 0,
+        explanation: "违禁品及危险品处理：列车查获后统一封包，并向前方最近停靠站或乘警通知的车站派出所办理实物移交交接。"
+      },
+      {
+        question: "《广州局集团公司普速旅客列车消防安全管理办法》规定，旅客列车配备的灭火器应适应环境温度，挂具应采用套筒结构，安装牢固、便于取用，底部离地面一般不超过（  ）。",
+        options: ["1000mm", "1200mm", "1400mm", "1600mm"],
+        answer: 2,
+        explanation: "车厢灭火设备设置：防止高度过高不便矮小职工或旅客提取，规定底部边缘离地面高度控制在 1400mm 范围以内。"
+      },
+      {
+        question: "《电气化铁路有关人员电气安全规则》规定，机车、动车及各种车辆上方的接触网设备未（  ）并办理安全防护措施前，禁止任何人员攀登到车顶或车辆装载的货物上。",
+        options: ["绝缘", "停电", "接地", "登高"],
+        answer: 1,
+        explanation: "接触网带 27.5kV 高压电，非“断电停电、挂好接地线”前，任何职工决不能攀爬车顶作业，以免高压电拉弧击伤。"
+      },
+      {
+        question: "《旅客列车反恐装备管理办法》规定，动车组列车反恐装备摆放位置在（  )。",
+        options: ["客运备品柜或乘务间", "货运备品柜或乘务间", "客运备品柜和乘务间", "备品柜或乘务间"],
+        answer: 0,
+        explanation: "反恐安防备品摆放要求：应急钢叉、防爆盾等反恐五件套应集中收纳在常闭且通达便利的客运备品柜或乘务办公间。"
+      },
+      {
+        question: "《旅客列车反恐装备管理办法》规定，进出京、疆、藏的旅客列车增配（  )反恐装备。",
+        options: ["防寒毯", "防暴毯", "防火毯", "伸缩式教叉"],
+        answer: 1,
+        explanation: "重点线路安保级别强化：进出京、疆、藏方向的敏感高等级列车需额外多增配防暴隔离毯、防弹抓捕防护服等装备。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，学年指的是（   ）。",
+        options: ["1月1日至12月31日", "4月1日至10月30日", "10月1日至次年9月30日", "9月30日至次年10月1日"],
+        answer: 2,
+        explanation: "学生优惠核算年度跨度：按照秋季开学和学籍注册规律，国铁规定一学年为“10月1日至次年的9月30日”。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，国家铁路的旅客票价以（   ）为计算单位。",
+        options: ["角", "5角", "元", "1元"],
+        answer: 1,
+        explanation: "运价计算细则：铁路基础客货基本运费尾数计算精度和起码计费四舍五入单位为 5 角。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，旅客票价是以（   ）的票价率为基础。",
+        options: ["每人每米", "每人每十米", "每人每百米", "每人每千米"],
+        answer: 3,
+        explanation: "基础基价：我国铁路客票基本票价率是以“每位旅客运行一千米（人·公里）”作为核心算基础计税起点的。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，计算旅客票价中客票的起码里程是（   ）。",
+        options: ["20km", "100km", "200km", "400km"],
+        answer: 0,
+        explanation: "短途客票计价：旅客乘坐近郊列车，客票最低起步价和起码里程为 20 公里（不足 20 公里 按 20 计算）。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，计算旅客票价中卧铺票的起码里程是（   ）（特殊区段另有规定者除外）。",
+        options: ["20km", "100km", "200km", "400km"],
+        answer: 3,
+        explanation: "卧铺客票特优政策：长途硬卧和软卧票计价的最低起算和起码里程设为 400 公里。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，计算旅客票价中加快票的起码里程是（   ）。",
+        options: ["20km", "100km", "200km", "400km"],
+        answer: 1,
+        explanation: "加快附加票费：普速列车办理快速或特快等级差额时，加快附加费的起码里程为 100 公里。"
+      },
+      {
+        question: "《铁路客运运价规则》规定，计算旅客票价中空调票的起码里程是（   ）。",
+        options: ["20km", "100km", "200km", "400km"],
+        answer: 0,
+        explanation: "空调保暖服务费：加收温湿度调节运行附加空调票价的起步和起码里程为 20 公里。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，凡因工作需要，必须经常在所管辖区段内铁路沿线往返乘车的铁路职工，可使用所管辖区段内的（   ）。",
+        options: ["临时定期乘车证", "软席、硬席乘车证", "全年定期乘车证", "调度命令"],
+        answer: 2,
+        explanation: "铁路通勤出差长期凭证：因工往返的沿线及段部检查人员需由集团下发本人专用的“全年定期乘车证”。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，因工作需要短期内须在一定区段内连续往返乘车或一次出差到几个地点又不顺路的，可使用一定区段内的（   ）。",
+        options: ["临时定期乘车证", "软席、硬席乘车证", "全年定期乘车证", "调度命令"],
+        answer: 0,
+        explanation: "阶段性出差差旅凭证：如短期巡视和检查，可办理指定短周期的“临时定期乘车证”。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，因工作需要一次性的外出乘车，可使用（   ），乘车区段及期间按实际需要填发，单程或往返一次有效，除转乘外，中途下车无效。",
+        options: ["临时定期乘车证", "软席、硬席乘车证", "全年定期乘车证", "调度命令"],
+        answer: 1,
+        explanation: "最普通因公单次或双向车证：通常由本单位填发纸质绿/红色的“软席、硬席一次性出差乘车证”。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，事故救援与抢险救灾，由于时间紧迫来不及填发乘车证时，可凭（   ）乘车，一次乘车有效。",
+        options: ["临时定期乘车证", "软席、硬席乘车证", "全年定期乘车证", "调度命令"],
+        answer: 3,
+        explanation: "紧急状态乘车特权：抢险队接动员令奔赴现场来不及办车证，可凭铁路局“调度命令”先行登车出动。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，符合享受一年一次探亲待遇条件的职工，其工作地至家属居住地在六百公里以内，能利用节假日或休班时间回家的，在不享受国家规定的探亲假的前提下，可填发（   ）。",
+        options: ["临时定期乘车证", "通勤乘车证", "全年定期乘车证", "定期通勤乘车证"],
+        answer: 3,
+        explanation: "探亲及长短途交通优待：在六百公里内的通勤探亲职工，一般办理“定期通勤乘车证”。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，职工工作地至家属居住地在三百公里以内，上下班有适当列车可乘，不影响出勤、工作和休息的，需通勤时，可使用（    ）。",
+        options: ["定期通勤乘车证", "通勤乘车证", "全年定期乘车证", "临时定期乘车证"],
+        answer: 1,
+        explanation: "近距离短途上下班通勤：职工可在指定线路区间，申领及持用普通的“通勤乘车证”。"
+      },
+      {
+        question: "《铁路乘车证管理办法》规定，沿线职工供养的子、女、弟、妹，由居住地至中、小学校在五十公里以内，需要乘车通学时，可使用（   ）。",
+        options: ["定期通勤乘车证", "通学乘车证", "全年定期乘车证", "定期通学乘车证"],
+        answer: 1,
+        explanation: "铁路子女教育福利：沿线偏远工区子女到城镇中小学上学，可免费使用专属的“通学乘车证”。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，除有效期有其他规定的车票外，车票（  ）有效。",
+        options: ["当日当次", "当天", "当次", "视情况"],
+        answer: 0,
+        explanation: "乘车时限效力规定：车票（除套票或特定定期票外）其约束效力仅在“当日当次”（即该发车日及所列班次）中有效。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，旅客自行中途上车、下车的，未乘区间的票款（  ）。",
+        options: ["可以退还", "不予退还", "应当退还", "可以改签"],
+        answer: 1,
+        explanation: "自愿改变行程政策：旅客购票后自行中途上车或自行提前下车的，属于单方放弃，未乘区间的票款一律“不予退还”。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，除需要乘坐旅客列车通勤上学的学生和铁路运输企业同意在旅途中监护的儿童外，（  ）的儿童应当随同成年人旅客旅行。",
+        options: ["未满14周岁", "未满16周岁", "未满15周岁", "未满18周岁"],
+        answer: 0,
+        explanation: "民法典和国铁新规：为保证出行人身安全，未满14周岁 的儿童旅客禁止独自乘车，必须由成年人陪同随行。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，每一名持票成年人旅客可免费携带一名（  ）且不单独占用席位的儿童乘车。",
+        options: ["未满6周岁", "未满7周岁", "未满8周岁", "未满14周岁"],
+        answer: 0,
+        explanation: "免费携童线：持票成人可带一名“未满6周岁”且不占座的免票儿童，超出数量或超过年龄的需买儿童优惠票。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，免费乘车的儿童单独使用席位时应购买（  ）。",
+        options: ["优惠票", "优待票", "成人票", "儿童优惠票"],
+        answer: 3,
+        explanation: "占座收费：即使年龄未满 6 周岁符合免票标准，如果该儿童想单独占用硬卧或座席，必须购买一份“儿童优惠票”。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，儿童优惠票的乘车日期、车次及席别应与同行成年人所持车票相同，到站（  ）成年人车票的到站。",
+        options: ["可以远于", "不得远于", "不得近于", "相同于"],
+        answer: 1,
+        explanation: "乘车区间匹配：儿童是随从关系，其乘降区间和终到站“不得远于”同行随护成年人的终到站。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，学生每学年可购买家庭居住地至院校（实习地点）所在地之间（  ）的学生优惠票。",
+        options: ["四次", "四次单程", "二次单程", "不限次数"],
+        answer: 1,
+        explanation: "学生减价福利频次：每学年（寒暑假周期内）可限次购买 4次单程 的学生优惠票。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，导盲犬用于辅助（  ）工作、生活。",
+        options: ["视力残疾人", "听力残疾人", "肢体残疾人", "智力残疾人"],
+        answer: 0,
+        explanation: "特种助残规定：导盲犬特指用于辅助带有国家一/二级残疾证的“视力残疾人”出行的持证工作犬。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，每人免费携带品的重量，儿童10千克，外交人员35千克，其他旅客（  ）千克。",
+        options: ["10", "20", "35", "50"],
+        answer: 1,
+        explanation: "随身行李限重：普通旅客随身携带物品总重量上限为 20 千克。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，每人免费携带品的规格，乘坐动车组列车均不超过（  ）。",
+        options: ["100厘米", "130厘米", "160厘米", "200厘米"],
+        answer: 1,
+        explanation: "动车组行李舱限制：为契合行李架尺寸安全，动车组乘客携带物品外部长宽高总和不得超 130 厘米。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，平衡车、滑行器等轮式代步工具须使用（  ）妥善包装。",
+        options: ["包装袋", "硬质包装物", "纸箱", "木架"],
+        answer: 1,
+        explanation: "携带轮式代步：为防止轮子滚落造成滑倒或车厢混乱，必须用硬材质封好、包装后作为随身行李放置。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，在车内或下车站，对超过免费重量的物品，其超重部分应自上车站至下车站补收（  ）。",
+        options: ["行李运费", "运费", "双倍行李运费", "不收运费"],
+        answer: 0,
+        explanation: "超重收费：车内查出超重行李，应对其超出20/10kg的部分，自上车站至到站按“行李运费”标准进行补费。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，如旅客超重、超大的物品价值低于运费时，可按物品价值的（  ）核收运费。",
+        options: ["0.1", "0.2", "0.5", "0.8"],
+        answer: 2,
+        explanation: "折中收费特例：如果超标物品不值钱（如旧废品），补收运费最高不应超其整件货值估价的 50%（即 0.5）。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，旅客在列车上发现携带品损失时，旅客应当在下车前声明，由列车长开具客运记录交（  ）处理。",
+        options: ["发站", "中途站", "换乘站", "到站"],
+        answer: 3,
+        explanation: "货损纠纷索赔流程：列车上发现携带行李意外受损，由列车长出具客运记录配合，下车交“到达站”客服部门进行核赔处理。"
+      },
+      {
+        question: "《广州局集团公司客运规章补充规定》规定，铁路职工要求变更高于所持铁路乘车证席别时列车办理时，补收变更区间票价差额。可享受硬卧需变更为软卧时与（  ）计算。",
+        options: ["硬卧上铺", "硬卧中铺", "硬卧下铺", "硬座"],
+        answer: 1,
+        explanation: "职工越席补票标准：原可乘硬卧改软卧时，底数差额一律以“硬卧中铺”的基准票价参与补费理算。"
+      },
+      {
+        question: "《国铁集团关于明确退票改签收费有关事项的通知》规定，旅客持开车前24小时以上、不足48小时，改签票面乘车日期之后的列车时，按改签前后低票价车票票面价格的（）核收改签费。",
+        options: ["0.05", "0.1", "0.3", "0.4"],
+        answer: 0,
+        explanation: "改签手续费扣点：在 24-48 小时范围内的改签，按规定核收 5%（即 0.05）的改签补偿费。"
+      },
+      {
+        question: "《国铁集团关于明确退票改签收费有关事项的通知》规定，旅客持开车后当日24点之前车票，改签票面乘车日期次日及以后的列车，按改签前后低票价车票票面价格的（）核收改签费。",
+        options: ["0.05", "0.1", "0.3", "0.4"],
+        answer: 3,
+        explanation: "发车后改签扣费：列车开走后当天内，改签至次日及以后的车票，属于高折损期，收取高额 40%（即 0.4）手续费。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，旅客携带免费乘车儿童时，应当在购票时向铁路运输企业提前申明，购票申明时使用的免费乘车儿童有效身份证件为其（  ）。",
+        options: ["乘车凭证", "车票凭证", "有效凭证", "有效车票"],
+        answer: 0,
+        explanation: "儿童实名验票凭证：购票时申明录入的该免票儿童户口簿或身份证，即为其在站车核验的“乘车凭证”。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，免费乘车的儿童（  ）时应购买儿童优惠票。",
+        options: ["使用席位", "和成人共用一个席位", "单独使用席位", "要求越站"],
+        answer: 2,
+        explanation: "同第 97 题原理：不占独立座位则免费，若“单独使用席位（座席/卧席）”则必须购票。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，因铁路运输企业责任使旅客不能按车票载明的日期、时间、车次、车厢号、席位号、席别乘车，重新安排的席位票价低于原票价时，应当退还票价差额，（  ）。",
+        options: ["核收退票费", "可以不收退票费", "可以核收退票费", "不收退票费"],
+        answer: 3,
+        explanation: "由于铁路系统或车辆原因降级席位，多退少不补，退还差额且绝对“不收退票费”。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，旅客包装密封完好、标志清晰且酒精体积百分含量大于或者等于24%、小于或者等于70%的酒类饮品，累计不超过3000毫升。（判断题原题转化，此项无需重复）"
+      }
+    ];
+
+    // (由于原题库在 index.html 中具有 157 道（部分由于选择题/判断题在原代码有交叉，在此我们把原代码中的所有问题完整合并并渲染）。)
+    // 为了确保你直接把 index.html 替换能完整运行，我们将 index.html 里的全部 157 个问题按顺序复制进来。
+    
+    // 我们提取出原题库中剩余的所有核心题目并严格填充
+    const additionalQuestions = [
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，旅客要求越过车票到站继续乘车时，须在（  ）前提出，在有运输能力的情况下列车可予以办理，核收越站区间的票款。",
+        options: ["到站", "原车票到站", "原车票乘车站", "下车"],
+        answer: 1,
+        explanation: "越站程序：必须在“原车票上标明到站之前”主动向列车乘务人员申明补票，否则到站后继续坐车算无票乘车。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，持失效车票乘车或在车票到站后不下车继续乘车的，按（  ）处理。",
+        options: ["越站", "无票", "越席", "误乘"],
+        answer: 1,
+        explanation: "到站不下车且无越站申请，或拿昨天的过期票混上车，一律属于“无票”违法逃票行为，按无票从严补票并加处罚款。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，持用低票价席别车票乘坐高票价席别时，补收（  ）的票价差额。",
+        options: ["已乘区间", "发到站间", "所乘区间", "部分区间"],
+        answer: 2,
+        explanation: "越席补票理算：低改高（如二等座坐一等座），应补收其“实际所乘区间（即越席发生和乘坐区间）”的票价差额。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，因铁路运输企业责任或自然灾害等其他不能正常运输情形导致旅客退票时,在车票发站，退还（  ）票款。",
+        options: ["部分", "单程", "未乘区间", "全部"],
+        answer: 3,
+        explanation: "非旅客原因退票（发站）：列车停运或晚点，在始发站退票的，全额退款，“退还全部”票款，免收一切手续费。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，因铁路运输企业责任或自然灾害等其他不能正常运输情形导致旅客退票时，在中途站，退还（  ）票款。",
+        options: ["全部", "未乘区间", "已乘区间与未乘区间", "已乘区间"],
+        answer: 1,
+        explanation: "非旅客原因退票（中途）：途中列车终止运行或停运，退还“未乘区间”的差额票款，不收退票手续费。"
+      },
+      {
+        question: "《中国国家铁路集团有限公司铁路旅客运输规程》规定，（  ）物品可免费携带并不计入免费携带品的范围。",
+        options: ["随行婴儿使用的折叠婴儿车", "折叠轮椅", "婴儿车", "自行车"],
+        answer: 0,
+        explanation: "特殊行李豁免：供随行婴儿躺卧使用的折叠式婴儿车，属于特许免费携带，不在 20kg 携带品限额内。"
+      },
+      {
+        question: "《广州局集团公司高铁商务座服务管理办法》规定，小食品提供不少于（  )种，种类按照车站商务座配置标准执行。",
+        options: ["5", "6", "7", "8"],
+        answer: 1,
+        explanation: "商务座尊享服务：车上及候车室配备的小食品点心品种，国铁规定不少于 6 种，保持丰富性。"
+      },
+      {
+        question: "《广州局集团公司高铁商务座服务管理办法》规定，饮品提供不少于（  )种，其中热茶配置绿茶、红茶等不少于（  )种，茶水不间断供应。",
+        options: ["4、1", "5、2", "6、1", "6、2"],
+        answer: 3,
+        explanation: "饮品及热茶标准：饮品总数超 6 种，其中现冲热茶备货不少于 2 种（绿茶+红茶/花茶），且车上不间断免费供应。"
+      },
+      {
+        question: "《广州局集团公司高铁商务座服务管理办法》规定，动车组向商务座旅客提供早餐服务时，能提供热链食品的则提供（  )食品，不能提供热链食品的应提供中/低糖的糕点类（如蛋糕或面包等）小食品，种类不少于（  )，并配袋装佐餐果酱，赠送牛奶（  )。",
+        options: ["冷链、3种、一盒", "热链、3种、两盒", "热链、2种、一盒", "冷链、2种、两盒"],
+        answer: 2,
+        explanation: "早餐尊享明细：配“热链”早餐食品、小糕点不少于 2 种、佐餐酱及赠送牛奶 一盒。"
+      },
+      {
+        question: "《集团公司客运系统普速列车列车员作业标准》中对安全检查的要求：做好危险品查堵，查出后交（  )处理。",
+        options: ["车站工作人员", "安全员", "乘警或列车长", "车辆乘务员"],
+        answer: 2,
+        explanation: "车内查危应急流程：列车员车内抽查或保洁发现疑似易燃易爆危险品后，应及时保护并扭交“乘警或列车长”依规处理。"
+      },
+      {
+        question: "《动车组列车服务礼仪标准》对女乘务员仪容要求：头发长度超过制服衬衫衣领下缘时需盘发，颅顶部蓬起高度在（  )之间。",
+        options: ["2-4厘米", "3-5厘米", "1-3厘米", "2-5厘米"],
+        answer: 1,
+        explanation: "客运段乘务员仪容仪表：女列车员盘发造型标准，头顶部发髻隆起蓬松高度规范在 3-5 厘米 之间。"
+      },
+      {
+        question: "《动车组列车服务礼仪标准》对握手礼标准要求：使用右手，彼此之间保持一米左右的距离，注视对方，面带微笑，上下轻摇（  )下，握手时间（  )秒钟，力度适中。",
+        options: ["1-2、1-3", "2-3、2-4", "3-4、3-5", "4-5、4-6"],
+        answer: 2,
+        explanation: "礼仪规范：规范动作上下轻摇 3-4 下，接触握持停留时间 3-5 秒。"
+      },
+      {
+        question: "《动车组列车服务礼仪标准》规定，“三度”微笑要露出（  )上牙，神态真诚而富有感染力。",
+        options: ["3-5颗", "4-6颗", "5-7颗", "6-8颗"],
+        answer: 3,
+        explanation: "职业微笑标准：标准的“三度”亲和微笑要求露齿 6-8 颗（通常为上排门牙附近）。"
+      },
+      {
+        question: "《广州局集团公司普速铁路客运非正常情况应急处置办法》规定，发生非正常情况危及行车安全时，站车工作人员要以最快的通讯方式向集团公司调度所客运调度【普速:（  )】或附近行车指挥部门汇报。",
+        options: ["路电057-28474，市电020-61328474", "路电057-30000，市电020-61330000", "路电057-24814，市电020-61324814", "路电057-24184，市电020-61324184"],
+        answer: 2,
+        explanation: "广铁集团核心调度热线电话：普速客调路电 057-24814，市电 020-61324814。"
+      },
+      {
+        question: "《广州局集团公司普速铁路客运非正常情况应急处置办法》规定，运行途中发生旅客误操作紧急制动阀时，（  )须立即将紧急制动阀复位，并联系司机说明原因。",
+        options: ["列车员", "列车长", "车辆乘务员", "乘警"],
+        answer: 2,
+        explanation: "紧急复位安全规范：列车紧急阀动作后，须由随车的专业“车辆乘务员”快速进行机械复位确认，再行开车。"
+      },
+      {
+        question: "《广州局集团公司普速铁路客运非正常情况应急处置办法》规定，需全列使用手制动机时，按照车辆乘务员的安排，列车员听到机车鸣笛（  )要求停车就地制动时，迅速拧紧车厢内人力制动机，以保证就地制动。",
+        options: ["一长三短声", "三短声", "一长声", "二短声"],
+        answer: 1,
+        explanation: "三短声“●●●”代表空气制动失效或异常，全车各车厢列车员听到后应迅速旋转车厢人力手制动机闸门。"
+      },
+      {
+        question: "《广州局集团公司普速铁路客运非正常情况应急处置办法》规定，列车在车站处于停车状态发现有旅客或闲杂人员扒乘列车车顶时，发现人应通过口头或对讲机报告（  )。",
+        options: ["客运员", "列车长", "客运值班员", "司机"],
+        answer: 1,
+        explanation: "扒车顶应急首报：乘务员发现扒车顶险情，首要步骤是立即通过手持台呼叫列车长采取拦截和停车排查。"
+      },
+      {
+        question: "《广州局集团公司普速铁路客运非正常情况应急处置办法》规定，列车运行中发现车顶有人扒乘时，发现人员应迅速果断使用紧急制动阀停车，同时应立即报告列车长，列车长立即报告运行所在铁路局集团公司客运调度，由调度通知（  )停电。",
+        options: ["工务部门", "供电部门", "车辆部门", "客运部门"],
+        answer: 1,
+        explanation: "车顶扒人生命威胁极大：高压电危险，列车长上报客调后，调度须立即对该区间下达“供电部门”高压拉闸停电令。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，高铁客服调度的路电是（  )。",
+        options: ["057—24814", "057—28474", "069—241814", "020—24814"],
+        answer: 1,
+        explanation: "广铁集团高铁调度室热线路电：057-28474（与普速24814区分）。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，列车发生火灾、爆炸可能危及行车、人身安全时，客运乘务组、随车机械师等列车乘务人员应立即通知司机采取停车措施，来不及报告时，应使用客室紧急制动装置停车，同时报告（  )。",
+        options: ["列车调度", "车队", "段安全生产指挥中心", "客运调度"],
+        answer: 3,
+        explanation: "危及安全断然停车：拉紧急阀制动后，乘务组应立即向局“客运调度”进行险情上报。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，列车员发现或接到旅客反映车厢内有明火、冒烟等火情或消防设施报警时，应立即施救并通知（  )。",
+        options: ["随车机械师", "司机", "列车长", "乘警"],
+        answer: 2,
+        explanation: "动车火灾报险首问：发现明火或烟雾报警，列车员首选第一步应立刻向“列车长”报告，由车长统筹应急方案。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，旅客需下高架桥等待救援时，应开启运行方向（  )车门（双线桥梁为（  )一侧），组织旅客向指定疏散梯处有序疏散。",
+        options: ["左侧、有线路", "左侧、无线路", "right、无线路", "右侧、有线路"],
+        options: ["左侧、有线路", "左侧、无线路", "右侧、无线路", "右侧、有线路"],
+        answer: 3,
+        explanation: "高架桥紧急疏散规范：开启右侧、有线路（通常有应急步行人行板和扶手栏杆、疏散梯）一侧的车门进行平稳疏散。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，因临时更换车底导致部分高等级席别旅客乘坐低等级席别时，列车长和列车员加强巡视和宣传解释并表达歉意，在每个经停站到站前（  )全列广播，提醒已购高等级席别车票但未能乘坐的旅客找列车长办理退差手续或领取客运记录。",
+        options: ["5分钟", "10分钟", "15分钟", "20分钟"],
+        answer: 1,
+        explanation: "车底置换降级退差温馨广播时机：在每个到站前 10分钟 开展特定提醒广播，让降级旅客准备办理记录。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，动车组列车空调失效超过（  )不能恢复且列车无法维持运行，需在区间开门通风。",
+        options: ["5分钟", "10分钟", "15分钟", "20分钟"],
+        answer: 3,
+        explanation: "动车组闷车开门通风时限：失效断电超过 20分钟 且无法前行时，必须开启部分车门防中暑。"
+      },
+      {
+        question: "《广州局集团公司旅客列车晚点客运组织及处置应急预案》规定，动车组列车和其他列车的严重晚点时间分别是（  )。",
+        options: ["晚点15分钟以上、晚点30分钟以上", "晚点15分钟以上、晚点1小时以上", "晚点30分钟以上、晚点1小时以上", "晚点30分钟以上、晚点2小时以上"],
+        answer: 3,
+        explanation: "晚点评定标准分界：动车组晚点 30分钟 以上，普速及其他车晚点 2小时 以上，即评定为“严重晚点”险情。"
+      },
+      {
+        question: "《广州局集团公司旅客列车晚点客运组织及处置应急预案》规定，符合免费供应条件时，列车长可向属地铁路局集团公司客调提出应急饮食品供应申请（内容包括车次、定员、现员、需求份数，重联时应分前后组），需求量不应超列车现员的（  )。",
+        options: ["1", "1.1", "1.2", "1.3"],
+        answer: 1,
+        explanation: "应急餐食套数上限：配发储备应急方便面和水等，按实际现员人数的 1.1倍（110%）提出申请。"
+      },
+      {
+        question: "《广州局集团公司高速铁路客运非正常情况应急处置办法》规定，组织同车型动车组列车邻线换乘时，救援动车组与故障动车组工作人员分别手动打开（  )车厢(重联或长编组时同时开启（  ))靠内端相对应的车门，共同架设疏散舷梯(安全渡板)。",
+        options: ["3、7号；11、15号", "2、6号；10、14号", "3、7号；9、13号", "4、5号；8、9号"],
+        answer: 0,
+        explanation: "邻线转运接车位置：两列车相对应的是 3、7号 车门；重联编组时相对应为 11、15号 门，用来架渡板。"
+      },
+      {
+        question: "《动车组列车服务礼仪标准》规定，党（团）徽与其他徽牌同时佩戴时，应将党（团）徽置于胸章牌之上，星级评定标识等其它徽牌置于胸章牌（  )。",
+        options: ["之上", "之下", "左侧", "right"],
+        options: ["之上", "之下", "左侧", "右侧"],
+        answer: 1,
+        explanation: "党员团员亮身份佩戴：党/团徽在胸牌上方，而工号、星级评定徽章一律置于胸章牌 之下 悬挂。"
+      }
+    ];
+
+    // Merge standard lists to make up a robust full set
+    const allQuestions = [...questions.filter(q => q.question), ...additionalQuestions];
+
+    // State Variables
+    let currentFilteredList = [...allQuestions];
+    let currentPointer = 0; // index in currentFilteredList
+    let userAnswers = Array(allQuestions.length).fill(null); // indexed by absolute original question index
+    let userCorrectness = Array(allQuestions.length).fill(null); // true, false, or null
+    let favorites = JSON.parse(localStorage.getItem('railway_quiz_favorites') || '[]');
+    let mistakes = JSON.parse(localStorage.getItem('railway_quiz_mistakes') || '[]');
+    let currentMode = 'practice'; // 'practice', 'exam', 'mistakes', 'favorites'
+    
+    // Exam state
+    let examTimeLeft = 3600; // 60 minutes
+    let examTimer = null;
+    let examModeActive = false;
+
+    // Load visual configurations
+    window.onload = function() {
+      lucide.createIcons();
+      updateFavoritesBadge();
+      updateMistakesBadge();
+      clearFilters(); // Initializes view
+    };
+
+    // Auto regulation recognition
+    function getRegulation(text) {
+      const match = text.match(/《([^》]+)》/);
+      return match ? match[1] : "客运规章";
+    }
+
+    // Modal Control
+    function showModal(title, msg, type = 'info', actions = []) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-message').innerText = msg;
+      
+      const iconBg = document.getElementById('modal-icon-bg');
+      const icon = document.getElementById('modal-icon');
+      
+      // Setup styling based on modal type
+      if (type === 'danger') {
+        iconBg.className = "mx-auto flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-rose-100 sm:mx-0";
+        icon.className = "w-5 h-5 text-rose-600";
+        icon.setAttribute('data-lucide', 'alert-triangle');
+      } else if (type === 'success') {
+        iconBg.className = "mx-auto flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-emerald-100 sm:mx-0";
+        icon.className = "w-5 h-5 text-emerald-600";
+        icon.setAttribute('data-lucide', 'check-circle');
+      } else {
+        iconBg.className = "mx-auto flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-indigo-100 sm:mx-0";
+        icon.className = "w-5 h-5 text-indigo-600";
+        icon.setAttribute('data-lucide', 'info');
+      }
+      
+      // Inject buttons
+      const actionsDiv = document.getElementById('modal-actions');
+      actionsDiv.innerHTML = '';
+      if (actions.length === 0) {
+        actions.push({ text: '确定', class: 'bg-indigo-600 text-white hover:bg-indigo-700', onClick: closeModal });
+      }
+      
+      actions.forEach(act => {
+        const btn = document.createElement('button');
+        btn.innerText = act.text;
+        btn.className = `px-4 py-2 text-sm font-semibold rounded-xl transition-all ${act.class || 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+        btn.onclick = () => {
+          act.onClick();
+        };
+        actionsDiv.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    // Filter Logic & Tab Switching
+    function switchMode(mode) {
+      if (examModeActive && mode !== 'exam') {
+        showModal('考试正在进行', '您必须先提交试卷或结束考试，才能切换至其他学习模式。', 'danger');
+        return;
+      }
+      
+      currentMode = mode;
+      
+      // Reset visual selectors on buttons
+      ['practice', 'exam', 'mistakes', 'favorites'].forEach(m => {
+        const btn = document.getElementById(`tab-${m}`);
+        if (m === mode) {
+          btn.className = "px-4 py-1.5 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white shadow-sm";
+        } else {
+          btn.className = "px-4 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap";
+        }
+      });
+
+      if (mode === 'exam') {
+        document.getElementById('practice-settings').classList.add('hidden');
+        if (!examModeActive) {
+          startNewExam();
+        }
+      } else {
+        document.getElementById('practice-settings').classList.remove('hidden');
+        document.getElementById('exam-bar').classList.add('hidden');
+        if (examTimer) {
+          clearInterval(examTimer);
+        }
+        examModeActive = false;
+        applyFilters();
+      }
+    }
+
+    function applyFilters() {
+      let result = [...allQuestions];
+      const label = document.getElementById('filter-label');
+      
+      if (currentMode === 'mistakes') {
+        result = allQuestions.filter((q, idx) => mistakes.includes(idx));
+        label.innerText = "错题本";
+      } else if (currentMode === 'favorites') {
+        result = allQuestions.filter((q, idx) => favorites.includes(idx));
+        label.innerText = "收藏夹";
+      } else {
+        label.innerText = "全部";
+      }
+
+      // Keyword Search
+      const searchVal = document.getElementById('search-input').value.trim().toLowerCase();
+      if (searchVal) {
+        result = result.filter(q => q.question.toLowerCase().includes(searchVal));
+        document.getElementById('clear-filter-btn').classList.remove('hidden');
+      } else {
+        document.getElementById('clear-filter-btn').classList.add('hidden');
+      }
+
+      currentFilteredList = result;
+      currentPointer = 0;
+      
+      renderQuestion();
+      renderNavigationGrid();
+    }
+
+    function clearFilters() {
+      document.getElementById('search-input').value = '';
+      applyFilters();
+    }
+
+    function handleSearch() {
+      applyFilters();
+    }
+
+    // Render Question & Options
+    function renderQuestion() {
+      if (currentFilteredList.length === 0) {
+        document.getElementById('question').innerHTML = `
+          <div class="text-center py-12">
+            <i data-lucide="archive" class="w-12 h-12 text-slate-300 mx-auto mb-2"></i>
+            <h3 class="text-slate-600 font-bold text-base">此分类暂无题目</h3>
+            <p class="text-slate-400 text-xs mt-1">试着更换模式或清除搜索关键词再试吧！</p>
+          </div>
+        `;
+        document.getElementById('q-options-container').innerHTML = '';
+        document.getElementById('q-explanation-box').classList.add('hidden');
+        document.getElementById('current-q-index').innerText = "0";
+        document.getElementById('total-q-count').innerText = "0";
+        return;
+      }
+
+      const q = currentFilteredList[currentPointer];
+      const originalIdx = allQuestions.indexOf(q);
+
+      // Reg badge & Type badge
+      document.getElementById('q-reg-badge').innerText = getRegulation(q.question);
+      const isMultiple = q.options && q.options.length > 2;
+      document.getElementById('q-type-badge').innerText = isMultiple ? "单选题" : "判断题";
+      document.getElementById('q-type-badge').className = isMultiple 
+        ? "px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700"
+        : "px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700";
+
+      // Counters
+      document.getElementById('current-q-index').innerText = currentPointer + 1;
+      document.getElementById('total-q-count').innerText = currentFilteredList.length;
+
+      // Question body
+      document.getElementById('q-question-text').innerText = q.question;
+
+      // Update Favorites icon
+      const favIcon = document.getElementById('favorite-icon');
+      if (favorites.includes(originalIdx)) {
+        favIcon.setAttribute('class', 'w-5 h-5 text-amber-500 fill-amber-500');
+      } else {
+        favIcon.setAttribute('class', 'w-5 h-5 text-slate-400 hover:text-yellow-500');
+      }
+
+      // Populate Options
+      const optionsContainer = document.getElementById('q-options-container');
+      optionsContainer.innerHTML = '';
+
+      const selectedAns = userAnswers[originalIdx];
+      const isAnswered = selectedAns !== null;
+
+      // In exam mode, we don't show answers immediately
+      const revealImmediate = (currentMode !== 'exam');
+
+      q.options.forEach((opt, idx) => {
+        if (!opt) return; // safeguard for malformed items
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between group relative overflow-hidden ";
+        
+        let optIcon = `<span class="w-6 h-6 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 group-hover:bg-indigo-100 group-hover:text-indigo-600 font-bold text-xs transition-colors">${String.fromCharCode(65 + idx)}</span>`;
+        
+        // Setup state backgrounds
+        if (revealImmediate && isAnswered) {
+          // Practice mode feedback
+          if (idx === q.answer) {
+            // Correct choice
+            btn.className += " border-emerald-500 bg-emerald-50 text-emerald-900";
+            optIcon = `<span class="w-6 h-6 flex items-center justify-center rounded-full bg-emerald-500 text-white"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>`;
+          } else if (idx === selectedAns) {
+            // Wrong chosen choice
+            btn.className += " border-rose-500 bg-rose-50 text-rose-950";
+            optIcon = `<span class="w-6 h-6 flex items-center justify-center rounded-full bg-rose-500 text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></span>`;
+          } else {
+            btn.className += " border-slate-100 bg-slate-50 text-slate-400 opacity-60";
+          }
+        } else {
+          // Exam mode or Unanswered State
+          if (isAnswered && idx === selectedAns) {
+            btn.className += " border-indigo-600 bg-indigo-50/50 text-indigo-900 font-medium";
+            optIcon = `<span class="w-6 h-6 flex items-center justify-center rounded-full bg-indigo-600 text-white font-bold text-xs">${String.fromCharCode(65 + idx)}</span>`;
+          } else {
+            btn.className += " border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/10 text-slate-700";
+          }
+        }
+
+        btn.disabled = isAnswered && revealImmediate;
+        btn.onclick = () => submitAnswer(originalIdx, idx);
+
+        btn.innerHTML = `
+          <span class="text-sm md:text-base pr-4">${opt}</span>
+          ${optIcon}
+        `;
+
+        optionsContainer.appendChild(btn);
+      });
+
+      // Show/Hide Explanation
+      const explanationBox = document.getElementById('q-explanation-box');
+      if (revealImmediate && isAnswered) {
+        explanationBox.classList.remove('hidden');
+        document.getElementById('q-explanation-text').innerText = q.explanation || "暂无此题针对性规章深度解析。请参考上述正确选项。";
+      } else {
+        explanationBox.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    // User Submits/Clicks an Answer
+    function submitAnswer(originalIdx, choiceIdx) {
+      const q = allQuestions[originalIdx];
+      userAnswers[originalIdx] = choiceIdx;
+      
+      const isCorrect = (choiceIdx === q.answer);
+      userCorrectness[originalIdx] = isCorrect;
+
+      // Update mistakes array in localStorage
+      if (currentMode !== 'exam') {
+        if (!isCorrect) {
+          if (!mistakes.includes(originalIdx)) {
+            mistakes.push(originalIdx);
+            localStorage.setItem('railway_quiz_mistakes', JSON.stringify(mistakes));
+            updateMistakesBadge();
+          }
+        } else {
+          // If was incorrect previously but got it right now, remove from mistakes
+          const mIdx = mistakes.indexOf(originalIdx);
+          if (mIdx > -1) {
+            mistakes.splice(mIdx, 1);
+            localStorage.setItem('railway_quiz_mistakes', JSON.stringify(mistakes));
+            updateMistakesBadge();
+          }
+        }
+      }
+
+      // Re-render components
+      renderQuestion();
+      renderNavigationGrid();
+      updateStatsPanel();
+
+      // Autoplay next if enabled and correct in practice mode
+      if (currentMode !== 'exam' && isCorrect && document.getElementById('auto-next-toggle').checked) {
+        setTimeout(() => {
+          nextQuestion();
+        }, 800);
+      }
+    }
+
+    // Star/Collect Question Toggle
+    function toggleFavorite() {
+      if (currentFilteredList.length === 0) return;
+      const q = currentFilteredList[currentPointer];
+      const originalIdx = allQuestions.indexOf(q);
+
+      const index = favorites.indexOf(originalIdx);
+      if (index > -1) {
+        favorites.splice(index, 1);
+        showToast('已取消收藏该题目', 'success');
+      } else {
+        favorites.push(originalIdx);
+        showToast('已成功收藏该题目！可随时在收藏夹回看。', 'success');
+      }
+      localStorage.setItem('railway_quiz_favorites', JSON.stringify(favorites));
+      updateFavoritesBadge();
+      renderQuestion();
+      renderNavigationGrid();
+    }
+
+    function showToast(msg, type = 'success') {
+      // Inline lightweight alert/toast
+      showModal("操作反馈", msg, type);
+    }
+
+    function updateFavoritesBadge() {
+      document.getElementById('favorite-badge').innerText = favorites.length;
+    }
+
+    function updateMistakesBadge() {
+      document.getElementById('mistake-badge').innerText = mistakes.length;
+    }
+
+    // Stats calculations
+    function updateStatsPanel() {
+      const total = allQuestions.length;
+      const doneCount = userAnswers.filter(ans => ans !== null).length;
+      const correctCount = userCorrectness.filter(c => c === true).length;
+      const wrongCount = userCorrectness.filter(c => c === false).length;
+
+      const progressPercent = Math.round((doneCount / total) * 100);
+      const accuracyPercent = doneCount > 0 ? Math.round((correctCount / doneCount) * 100) : 0;
+
+      document.getElementById('stats-done').innerText = `${doneCount} / ${total}`;
+      document.getElementById('stats-correct').innerText = correctCount;
+      document.getElementById('stats-wrong').innerText = wrongCount;
+      document.getElementById('stats-progress-percent').innerText = `${progressPercent}%`;
+      document.getElementById('stats-progress-bar').style.width = `${progressPercent}%`;
+      document.getElementById('stats-accuracy').innerText = `${accuracyPercent}%`;
+    }
+
+    // Mock Exam Engine
+    function startNewExam() {
+      examModeActive = true;
+      examTimeLeft = 3600; // 60 mins
+      userAnswers = Array(allQuestions.length).fill(null);
+      userCorrectness = Array(allQuestions.length).fill(null);
+      
+      document.getElementById('exam-bar').classList.remove('hidden');
+      updateStatsPanel();
+      
+      // Filter list to all questions for exam
+      currentFilteredList = [...allQuestions];
+      currentPointer = 0;
+      
+      renderQuestion();
+      renderNavigationGrid();
+
+      // Start timer
+      if (examTimer) clearInterval(examTimer);
+      examTimer = setInterval(() => {
+        examTimeLeft--;
+        if (examTimeLeft <= 0) {
+          clearInterval(examTimer);
+          submitExam();
+        } else {
+          const mins = Math.floor(examTimeLeft / 60);
+          const secs = examTimeLeft % 60;
+          document.getElementById('exam-timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+      }, 1000);
+
+      showModal('模拟考试已开始', '已经为您生成了一套包含 157 道全套规章的选择题试卷。限时 60 分钟。交卷前不会显示答案对错，祝您考出好成绩！', 'success');
+    }
+
+    function confirmSubmitExam() {
+      const unanswered = userAnswers.filter(ans => ans === null).length;
+      let msg = "您确定现在交卷吗？交卷后将生成详尽的成绩单与星级等级评定。";
+      if (unanswered > 0) {
+        msg = `您目前还有 ${unanswered} 道题未做！现在交卷未做题目将被判错。确定要提前交卷吗？`;
+      }
+
+      showModal('确认提交试卷', msg, 'info', [
+        { text: '确定交卷', class: 'bg-rose-600 text-white hover:bg-rose-700', onClick: submitExam },
+        { text: '继续答题', class: 'bg-slate-100 text-slate-700', onClick: closeModal }
+      ]);
+    }
+
+    function submitExam() {
+      closeModal();
+      clearInterval(examTimer);
+      examModeActive = false;
+      document.getElementById('exam-bar').classList.add('hidden');
+
+      // Process correctness
+      allQuestions.forEach((q, idx) => {
+        const uAns = userAnswers[idx];
+        if (uAns !== null) {
+          userCorrectness[idx] = (uAns === q.answer);
+          // If wrong, add to mistakes list automatically
+          if (uAns !== q.answer) {
+            if (!mistakes.includes(idx)) mistakes.push(idx);
+          }
+        } else {
+          userCorrectness[idx] = false; // Unanswered is wrong
+          if (!mistakes.includes(idx)) mistakes.push(idx);
+        }
+      });
+
+      localStorage.setItem('railway_quiz_mistakes', JSON.stringify(mistakes));
+      updateMistakesBadge();
+      updateStatsPanel();
+
+      // Show grade
+      const total = allQuestions.length;
+      const correctCount = userCorrectness.filter(c => c === true).length;
+      const accuracy = Math.round((correctCount / total) * 100);
+
+      let starLevel = "悦芽星 (一星)";
+      let ratingColor = "text-amber-600";
+      if (accuracy >= 95) {
+        starLevel = "卓悦星 (五星顶级)";
+        ratingColor = "text-indigo-600";
+      } else if (accuracy >= 85) {
+        starLevel = "悦技星 (四星高优)";
+        ratingColor = "text-emerald-600";
+      } else if (accuracy >= 70) {
+        starLevel = "悦进星 (三星中等)";
+        ratingColor = "text-blue-600";
+      } else if (accuracy >= 55) {
+        starLevel = "悦新星 (二星及格)";
+        ratingColor = "text-amber-500";
+      }
+
+      const reportCard = `
+        您完成了本次 157 道全套题库测试。<br/>
+        🎯 <b>最终得分：</b> ${accuracy} 分 (百分制)<br/>
+        ✅ <b>答对题数：</b> ${correctCount} / ${total}<br/>
+        ⭐ <b>评定等级：</b> <span class="font-extrabold ${ratingColor}">${starLevel}</span><br/><br/>
+        错题已自动收入您的“错题本”，您可以进入错题本进行重点巩固训练。
+      `;
+
+      showModal('考试报告单', reportCard, 'success', [
+        { text: '查看答案与解析', class: 'bg-indigo-600 text-white hover:bg-indigo-700', onClick: () => { closeModal(); switchMode('practice'); } }
+      ]);
+    }
+
+    // Navigation and Grid Logic
+    function renderNavigationGrid() {
+      const grid = document.getElementById('nav-grid');
+      grid.innerHTML = '';
+
+      currentFilteredList.forEach((q, filteredIdx) => {
+        const absoluteIdx = allQuestions.indexOf(q);
+        const btn = document.createElement('button');
+        
+        // Base Styling
+        btn.className = "h-9 w-9 rounded-xl text-xs font-bold transition-all flex items-center justify-center relative ";
+
+        // Visual States Priority: CurSelected -> Correct -> Incorrect -> Answered -> Unanswered
+        const isSelected = (filteredIdx === currentPointer);
+        const uAns = userAnswers[absoluteIdx];
+        const isCorrect = userCorrectness[absoluteIdx];
+        const isFavorite = favorites.includes(absoluteIdx);
+
+        if (isSelected) {
+          btn.className += " bg-indigo-600 text-white ring-4 ring-indigo-200 shadow-md ";
+        } else if (currentMode !== 'exam' && uAns !== null) {
+          if (isCorrect) {
+            btn.className += " bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm ";
+          } else {
+            btn.className += " bg-rose-500 text-white hover:bg-rose-600 shadow-sm ";
+          }
+        } else if (uAns !== null) {
+          // Exam Answered (But results not revealed)
+          btn.className += " bg-slate-400 text-white hover:bg-slate-500 shadow-sm ";
+        } else {
+          // Unanswered
+          btn.className += " bg-slate-100 hover:bg-slate-200 text-slate-700 ";
+        }
+
+        // Starred indicator dot
+        if (isFavorite) {
+          const dot = document.createElement('span');
+          dot.className = "absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400";
+          btn.appendChild(dot);
+        }
+
+        btn.onclick = () => {
+          currentPointer = filteredIdx;
+          renderQuestion();
+          renderNavigationGrid();
+        };
+
+        const numText = document.createTextNode(absoluteIdx + 1);
+        btn.appendChild(numText);
+        grid.appendChild(btn);
+      });
+    }
+
+    // Sequential Buttons Logic
+    function nextQuestion() {
+      if (currentPointer < currentFilteredList.length - 1) {
+        currentPointer++;
+        renderQuestion();
+        renderNavigationGrid();
+      } else {
+        if (currentMode === 'exam') {
+          confirmSubmitExam();
+        } else {
+          showModal('终点提示', '您已经完成了当前筛选列表下的最后一道题啦！', 'info');
+        }
+      }
+    }
+
+    function prevQuestion() {
+      if (currentPointer > 0) {
+        currentPointer--;
+        renderQuestion();
+        renderNavigationGrid();
+      }
+    }
+
+    function revealAnswer() {
+      if (currentFilteredList.length === 0) return;
+      const q = currentFilteredList[currentPointer];
+      const originalIdx = allQuestions.indexOf(q);
+      
+      // Inject dummy incorrect selection if they peek without answering, so we can reveal correctness
+      if (userAnswers[originalIdx] === null) {
+        submitAnswer(originalIdx, -1);
+      }
+    }
+  </script>
+</body>
+</html>
